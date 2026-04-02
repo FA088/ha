@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MyGreenMedical Prototype</title>
+  <style>
+    :root {
+      --bg: #f7faf9;
+      --surface: #ffffff;
+      --border: #e5e7eb;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --pending-bg: #fef3c7;
+      --pending-text: #92400e;
+      --approved-bg: #dcfce7;
+      --approved-text: #166534;
+      --rejected-bg: #fee2e2;
+      --rejected-text: #991b1b;
+      --dispatched-bg: #dbeafe;
+      --dispatched-text: #1d4ed8;
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    button, input, select, textarea { font: inherit; }
+    .hidden { display: none !important; }
+    .app { min-height: 100vh; }
+    .topbar {
+      height: 76px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 32px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand { display: flex; gap: 12px; align-items: center; }
+    .brand-mark {
+      width: 42px; height: 42px; border-radius: 14px;
+      background: var(--primary); color: white;
+      display: grid; place-items: center; font-weight: 700;
+    }
+    .brand h1 { margin: 0; font-size: 15px; }
+    .brand p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+    .avatar {
+      width: 40px; height: 40px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface);
+      display: grid; place-items: center; color: var(--muted);
+    }
+    .container { max-width: 1240px; margin: 0 auto; padding: 32px; }
+    .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .login-card { width: 100%; max-width: 430px; padding: 32px; }
+    .login-card .hero { margin-bottom: 24px; }
+    .title { margin: 0; font-size: 30px; font-weight: 700; }
+    .subtitle { margin: 8px 0 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .field { margin-top: 18px; }
+    .field label { display: block; font-size: 14px; margin-bottom: 8px; font-weight: 600; }
+    .field input, .field select, .field textarea {
+      width: 100%; border: 1px solid var(--border); border-radius: 12px;
+      padding: 13px 14px; background: white; color: var(--text);
+      outline: none;
+    }
+    .field textarea { min-height: 110px; resize: vertical; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--primary); }
+    .btn-row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .btn {
+      border: 0; border-radius: 12px; padding: 12px 16px; cursor: pointer;
+      transition: 0.2s ease; font-weight: 600;
+    }
+    .btn.primary { background: var(--primary); color: white; }
+    .btn.primary:hover { background: var(--primary-dark); }
+    .btn.secondary { background: white; border: 1px solid var(--border); color: var(--text); }
+    .btn.secondary:hover { background: #f8fafc; }
+    .btn.danger { background: #dc2626; color: white; }
+    .btn.full { width: 100%; }
+    .muted-link { margin-top: 12px; color: var(--muted); background: none; border: 0; cursor: pointer; }
+    .header-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+    .header-row h2 { margin: 0; font-size: 30px; }
+    .header-row p { margin: 8px 0 0; color: var(--muted); }
+    .grid-2 { display: grid; grid-template-columns: 1.25fr 0.95fr; gap: 24px; }
+    .grid-2-equal { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .panel { padding: 24px; }
+    .panel h3 { margin: 0 0 14px; font-size: 20px; }
+    .meta { color: var(--muted); font-size: 14px; line-height: 1.7; }
+    .badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700;
+    }
+    .badge.pending { background: var(--pending-bg); color: var(--pending-text); }
+    .badge.approved, .badge.active { background: var(--approved-bg); color: var(--approved-text); }
+    .badge.rejected { background: var(--rejected-bg); color: var(--rejected-text); }
+    .badge.dispatched { background: var(--dispatched-bg); color: var(--dispatched-text); }
+    .list-item {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; padding: 16px; border: 1px solid var(--border);
+      border-radius: 14px; margin-top: 12px;
+    }
+    .list-item strong { display: block; font-size: 14px; }
+    .list-item span { color: var(--muted); font-size: 14px; }
+    .dropzone {
+      min-height: 220px; border: 2px dashed #cbd5e1; border-radius: 18px;
+      background: #f8fafc; display: grid; place-items: center; text-align: center;
+      padding: 24px;
+    }
+    .or { text-align: center; color: #94a3b8; font-weight: 700; margin: 24px 0; }
+    .status-track {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; position: relative;
+    }
+    .status-step { text-align: center; position: relative; }
+    .status-dot {
+      width: 42px; height: 42px; border-radius: 999px; display: grid; place-items: center;
+      margin: 0 auto 10px; background: #e2e8f0; color: #64748b; font-weight: 700;
+      position: relative; z-index: 2;
+    }
+    .status-step.active .status-dot { background: var(--primary); color: white; }
+    .status-line {
+      position: absolute; top: 21px; left: 50%; width: 100%; height: 2px; background: #e2e8f0;
+      z-index: 1;
+    }
+    .status-step.complete .status-line { background: var(--primary); }
+    .status-label { font-size: 14px; font-weight: 600; }
+    .table-wrap { overflow: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 16px 18px; text-align: left; border-bottom: 1px solid #f1f5f9; }
+    th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); background: #f8fafc; }
+    .layout-admin { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+    .sidebar {
+      background: white; border-right: 1px solid var(--border); padding: 24px;
+    }
+    .nav-btn {
+      width: 100%; text-align: left; border: 0; border-radius: 12px; background: transparent;
+      padding: 12px 14px; cursor: pointer; color: var(--text); margin-top: 6px;
+    }
+    .nav-btn.active { background: #ccfbf1; color: var(--primary); font-weight: 700; }
+    .main-admin { padding: 32px; }
+    .search-pill {
+      border: 1px solid var(--border); background: white; border-radius: 12px; padding: 11px 14px; color: var(--muted);
+    }
+    .filter-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+    .pill-btn { border: 1px solid var(--border); border-radius: 999px; padding: 10px 14px; background: white; }
+    .pill-btn.active { background: #ccfbf1; color: var(--primary); border-color: #99f6e4; }
+    .two-col-admin { display: grid; grid-template-columns: 1.3fr 0.95fr; gap: 24px; }
+    .stack { display: grid; gap: 24px; }
+    .preview-box {
+      min-height: 180px; border-radius: 16px; border: 1px solid var(--border);
+      display: grid; place-items: center; color: #94a3b8; background: #f8fafc; margin-top: 18px;
+    }
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .info-block small { display: block; color: var(--muted); margin-bottom: 6px; }
+    .info-block strong { font-size: 15px; }
+    .notice {
+      margin-top: 16px; padding: 12px 14px; background: #f0fdfa; border: 1px solid #ccfbf1; border-radius: 12px; color: #115e59; font-size: 14px;
+    }
+    @media (max-width: 980px) {
+      .grid-2, .grid-2-equal, .two-col-admin, .layout-admin { grid-template-columns: 1fr; }
+      .sidebar { border-right: 0; border-bottom: 1px solid var(--border); }
+      .container, .main-admin { padding: 20px; }
+      .topbar { padding: 0 20px; }
+      .header-row { flex-direction: column; }
+      .info-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app"></div>
+
+  <script>
+    const state = {
+      mode: 'patient',
+      patientScreen: 'login',
+      adminScreen: 'login',
+      prescriptionStatus: 'Pending Review',
+      orderStatus: 'Submitted',
+      selectedOrderId: '1234',
+      form: {
+        quantity: '1 Bottle',
+        delivery: 'Home Delivery',
+        address: '18 River Street, Brisbane QLD 4000',
+        notes: ''
+      },
+      patient: {
+        name: 'John Carter',
+        email: 'john.carter@email.com',
+        medication: 'THC Oil 25mg',
+        prescriber: 'Dr Amelia Smith',
+        expiry: '12 Dec 2026',
+        token: 'eRx-84KQ-22LM',
+        recentOrders: [
+          { id: '1234', item: 'THC Oil 25mg', date: 'Today', status: 'Approved' },
+          { id: '1233', item: 'THC Oil 25mg', date: '24 Mar 2026', status: 'Dispatched' }
+        ]
+      },
+      orders: [
+        { id: '1234', patient: 'John Carter', medication: 'THC Oil 25mg', date: '31 Mar 2026', status: 'Pending', notes: 'Evening delivery preferred' },
+        { id: '1231', patient: 'Sarah Lee', medication: 'CBD Capsules 10mg', date: '30 Mar 2026', status: 'Approved', notes: 'Pickup requested' },
+        { id: '1229', patient: 'Michael Tan', medication: 'THC Oil 10mg', date: '29 Mar 2026', status: 'Rejected', notes: 'Script expired' }
+      ]
+    };
+
+    const app = document.getElementById('app');
+
+    function badgeClass(status) {
+      const v = String(status).toLowerCase();
+      if (v.includes('approved') || v.includes('active')) return 'approved';
+      if (v.includes('reject') || v.includes('expired')) return 'rejected';
+      if (v.includes('dispatch')) return 'dispatched';
+      return 'pending';
+    }
+
+    function currentOrder() {
+      return state.orders.find(o => o.id === state.selectedOrderId) || state.orders[0];
+    }
+
+    function patientTopbar() {
+      return `
+        <div class="topbar">
+          <div class="brand">
+            <div class="brand-mark">MG</div>
+            <div>
+              <h1>MyGreenMedical</h1>
+              <p>Patient Portal</p>
+            </div>
+          </div>
+          <div class="avatar">JC</div>
+        </div>
+      `;
+    }
+
+    function pageHeader(title, subtitle, right = '') {
+      return `
+        <div class="header-row">
+          <div>
+            <h2>${title}</h2>
+            <p>${subtitle}</p>
+          </div>
+          ${right}
+        </div>
+      `;
+    }
+
+    function renderPatientLogin() {
+      return `
+        <div class="login-wrap">
+          <div class="card login-card">
+            <div class="brand hero">
+              <div class="brand-mark">MG</div>
+              <div>
+                <h1>MyGreenMedical</h1>
+                <p>Secure reorder portal</p>
+              </div>
+            </div>
+            <h2 class="title">Welcome back</h2>
+            <p class="subtitle">Login to manage your prescription, request reorders, and view order progress.</p>
+            <div class="field"><label>Email</label><input value="${state.patient.email}" /></div>
+            <div class="field"><label>Password</label><input type="password" value="password" /></div>
+            <div class="field"><button class="btn primary full" data-action="go-patient-dashboard">Login</button></div>
+            <button class="muted-link" data-action="go-admin-login">View admin screens</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPatientDashboard() {
+      const recent = state.patient.recentOrders.map(order => `
+        <div class="list-item">
+          <div>
+            <strong>Order #${order.id}</strong>
+            <span>${order.item} · ${order.date}</span>
+          </div>
+          <span class="badge ${badgeClass(order.status)}">${order.status}</span>
+        </div>
+      `).join('');
+
+      return `
+        ${patientTopbar()}
+        <div class="container">
+          ${pageHeader(`Welcome, ${state.patient.name.split(' ')[0]}`, 'Manage your prescription, request a reorder, and track medication with a simple workflow.', `<button class="btn secondary" data-action="go-upload">Add Prescription</button>`)}
+          <div class="grid-2">
+            <div class="card panel">
+              <div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-start;">
+                <div>
+                  <h3>${state.patient.medication}</h3>
+                  <div class="meta">
+                    <div>Prescriber: ${state.patient.prescriber}</div>
+                    <div>Expiry: ${state.patient.expiry}</div>
+                    <div>Token: ${state.patient.token}</div>
+                  </div>
+                </div>
+                <span class="badge ${badgeClass(state.prescriptionStatus)}">${state.prescriptionStatus}</span>
+              </div>
+              <div class="btn-row" style="margin-top:20px;">
+                <button class="btn primary" data-action="go-reorder">Reorder</button>
+                <button class="btn secondary" data-action="go-status">Track Order</button>
+              </div>
+            </div>
+            <div class="card panel">
+              <h3>Recent orders</h3>
+              ${recent}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderUpload() {
+      return `
+        ${patientTopbar()}
+        <div class="container">
+          ${pageHeader('Add Prescription', 'Upload a prescription or enter the eScript details for pharmacist review.')}
+          <div class="card panel">
+            <div class="dropzone">
+              <div>
+                <div style="font-size:18px;font-weight:700;margin-bottom:8px;">Drag and drop or upload prescription</div>
+                <div class="meta">PDF, JPG, PNG supported</div>
+                <div style="margin-top:18px;"><button class="btn primary" data-action="set-pending">Upload Script</button></div>
+              </div>
+            </div>
+            <div class="or">OR</div>
+            <div class="grid-2-equal">
+              <div class="field" style="margin-top:0;"><label>Medication name</label><input value="${state.patient.medication}" /></div>
+              <div class="field" style="margin-top:0;"><label>Prescriber</label><input value="${state.patient.prescriber}" /></div>
+            </div>
+            <div class="field"><label>eScript token</label><input value="${state.patient.token}" /></div>
+            <div style="display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;margin-top:22px;">
+              <div class="meta">Your prescription will be manually reviewed by a pharmacist in Version 1.</div>
+              <button class="btn primary" data-action="submit-review">Submit for Review</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderReorder() {
+      return `
+        ${patientTopbar()}
+        <div class="container">
+          ${pageHeader('Request Reorder', 'Submit a refill request for manual pharmacist review.')}
+          <div class="card panel">
+            <div class="card" style="padding:16px;background:#f8fafc;box-shadow:none;">
+              <div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-start;">
+                <div>
+                  <strong style="font-size:16px;display:block;">${state.patient.medication}</strong>
+                  <div class="meta">Prescriber: ${state.patient.prescriber}</div>
+                </div>
+                <span class="badge ${badgeClass(state.prescriptionStatus)}">${state.prescriptionStatus}</span>
+              </div>
+            </div>
+            <div class="grid-2-equal" style="margin-top:18px;">
+              <div class="field" style="margin-top:0;">
+                <label>Quantity</label>
+                <select id="quantitySelect">
+                  <option ${state.form.quantity === '1 Bottle' ? 'selected' : ''}>1 Bottle</option>
+                  <option ${state.form.quantity === '2 Bottles' ? 'selected' : ''}>2 Bottles</option>
+                  <option ${state.form.quantity === '3 Bottles' ? 'selected' : ''}>3 Bottles</option>
+                </select>
+              </div>
+              <div class="field" style="margin-top:0;">
+                <label>Delivery method</label>
+                <select id="deliverySelect">
+                  <option ${state.form.delivery === 'Home Delivery' ? 'selected' : ''}>Home Delivery</option>
+                  <option ${state.form.delivery === 'Pickup' ? 'selected' : ''}>Pickup</option>
+                </select>
+              </div>
+            </div>
+            <div class="field"><label>Address</label><input id="addressInput" value="${state.form.address}" /></div>
+            <div class="field"><label>Notes for pharmacist</label><textarea id="notesInput" placeholder="Optional notes or delivery preferences">${state.form.notes}</textarea></div>
+            <div class="btn-row" style="justify-content:flex-end;margin-top:20px;">
+              <button class="btn secondary" data-action="go-patient-dashboard">Cancel</button>
+              <button class="btn primary" data-action="submit-order">Submit Request</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStatus() {
+      const steps = ['Submitted', 'Under Review', 'Approved', 'Dispatched'];
+      const idx = steps.indexOf(state.orderStatus);
+      const track = steps.map((step, i) => `
+        <div class="status-step ${i <= idx ? 'active' : ''} ${i < idx ? 'complete' : ''}">
+          ${i < steps.length - 1 ? '<div class="status-line"></div>' : ''}
+          <div class="status-dot">${i < idx ? '✓' : i + 1}</div>
+          <div class="status-label">${step}</div>
+        </div>
+      `).join('');
+
+      return `
+        ${patientTopbar()}
+        <div class="container">
+          ${pageHeader('Order #1234', 'Track your reorder from request through to dispatch.')}
+          <div class="card panel"> <div class="status-track">${track}</div> </div>
+          <div class="card panel" style="margin-top:24px;">
+            <div class="info-grid">
+              <div class="info-block"><small>Medication</small><strong>${state.patient.medication}</strong></div>
+              <div class="info-block"><small>Delivery method</small><strong>${state.form.delivery}</strong></div>
+              <div class="info-block"><small>Quantity</small><strong>${state.form.quantity}</strong></div>
+              <div class="info-block"><small>Address</small><strong>${state.form.address}</strong></div>
+            </div>
+            <div class="btn-row" style="margin-top:24px;">
+              <button class="btn secondary" data-action="go-patient-dashboard">Back to dashboard</button>
+              <button class="btn secondary" data-action="go-admin-orders">View admin flow</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminLogin() {
+      return `
+        <div class="login-wrap">
+          <div class="card login-card">
+            <div class="brand hero">
+              <div class="brand-mark">MG</div>
+              <div>
+                <h1>MyGreenMedical</h1>
+                <p>Admin Dashboard</p>
+              </div>
+            </div>
+            <h2 class="title">Staff access</h2>
+            <p class="subtitle">Secure pharmacist and admin login with MFA.</p>
+            <div class="field"><label>Email</label><input value="pharmacist@mygreenmedical.com" /></div>
+            <div class="field"><label>Password</label><input type="password" value="password" /></div>
+            <div class="field"><label>MFA code</label><input value="483921" /></div>
+            <div class="field"><button class="btn primary full" data-action="go-admin-orders">Login</button></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function adminShell(content) {
+      return `
+        <div class="layout-admin">
+          <aside class="sidebar">
+            <div class="brand" style="margin-bottom:24px;">
+              <div class="brand-mark">MG</div>
+              <div>
+                <h1>MyGreenMedical</h1>
+                <p>Admin Dashboard</p>
+              </div>
+            </div>
+            <button class="nav-btn ${state.adminScreen === 'orders' ? 'active' : ''}" data-action="go-admin-orders">Orders</button>
+            <button class="nav-btn ${state.adminScreen === 'review' ? 'active' : ''}" data-action="go-admin-review">Review Script</button>
+            <button class="nav-btn ${state.adminScreen === 'detail' ? 'active' : ''}" data-action="go-admin-detail">Order Detail</button>
+            <div style="border-top:1px solid var(--border);margin-top:24px;padding-top:18px;">
+              <button class="nav-btn" data-action="go-patient-dashboard">Switch to patient view</button>
+            </div>
+          </aside>
+          <main class="main-admin">${content}</main>
+        </div>
+      `;
+    }
+
+    function renderAdminOrders() {
+      const rows = state.orders.map(order => `
+        <tr>
+          <td><strong>${order.patient}</strong></td>
+          <td>${order.medication}</td>
+          <td><span class="badge ${badgeClass(order.status)}">${order.status}</span></td>
+          <td>${order.date}</td>
+          <td><button class="btn secondary" data-action="open-order" data-order-id="${order.id}">View</button></td>
+        </tr>
+      `).join('');
+
+      return adminShell(`
+        ${pageHeader('Orders', 'Review and manage repeat medication requests.', `<div class="search-pill">Search orders</div>`)}
+        <div class="filter-row">
+          <button class="pill-btn">All</button>
+          <button class="pill-btn active">Pending</button>
+          <button class="pill-btn">Approved</button>
+          <button class="pill-btn">Rejected</button>
+        </div>
+        <div class="card table-wrap">
+          <table>
+            <thead>
+              <tr><th>Patient</th><th>Medication</th><th>Status</th><th>Date</th><th>Action</th></tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `);
+    }
+
+    function renderAdminReview() {
+      return adminShell(`
+        ${pageHeader('Prescription Review', 'Manual script validation for Version 1.')}
+        <div class="grid-2">
+          <div class="card panel">
+            <h3>Uploaded prescription</h3>
+            <div class="preview-box">Script preview placeholder</div>
+          </div>
+          <div class="card panel">
+            <div class="field" style="margin-top:0;"><label>Medication</label><input value="${state.patient.medication}" /></div>
+            <div class="field"><label>Prescriber</label><input value="${state.patient.prescriber}" /></div>
+            <div class="field"><label>Expiry date</label><input value="${state.patient.expiry}" /></div>
+            <div class="field"><label>Repeats remaining</label><input value="3" /></div>
+            <div class="field"><label>Internal notes</label><textarea>Manual verification completed. Script details match patient record.</textarea></div>
+            <div class="btn-row" style="margin-top:18px;">
+              <button class="btn primary" data-action="mark-active">Mark Active</button>
+              <button class="btn danger" data-action="mark-rejected">Reject</button>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    function renderAdminDetail() {
+      const order = currentOrder();
+      return adminShell(`
+        ${pageHeader(`Order #${order.id}`, 'Review patient details, prescription, and approve or reject the reorder request.')}
+        <div class="two-col-admin">
+          <div class="stack">
+            <div class="card panel">
+              <h3>Patient details</h3>
+              <div class="info-grid">
+                <div class="info-block"><small>Name</small><strong>${order.patient}</strong></div>
+                <div class="info-block"><small>DOB</small><strong>14 Feb 1989</strong></div>
+                <div class="info-block" style="grid-column:1/-1;"><small>Address</small><strong>18 River Street, Brisbane QLD 4000</strong></div>
+              </div>
+            </div>
+            <div class="card panel">
+              <h3>Prescription</h3>
+              <div class="info-grid">
+                <div class="info-block"><small>Medication</small><strong>${order.medication}</strong></div>
+                <div class="info-block"><small>Status</small><strong><span class="badge ${badgeClass(state.prescriptionStatus)}">${state.prescriptionStatus}</span></strong></div>
+                <div class="info-block"><small>Prescriber</small><strong>${state.patient.prescriber}</strong></div>
+                <div class="info-block"><small>Expiry</small><strong>${state.patient.expiry}</strong></div>
+              </div>
+              <div class="preview-box">Prescription preview</div>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="card panel">
+              <h3>Order request</h3>
+              <div class="info-grid">
+                <div class="info-block"><small>Requested quantity</small><strong>${state.form.quantity}</strong></div>
+                <div class="info-block"><small>Delivery</small><strong>${state.form.delivery}</strong></div>
+                <div class="info-block" style="grid-column:1/-1;"><small>Patient notes</small><strong>${order.notes}</strong></div>
+                <div class="info-block"><small>Current status</small><strong><span class="badge ${badgeClass(order.status)}">${order.status}</span></strong></div>
+              </div>
+            </div>
+            <div class="card panel">
+              <h3>Pharmacist actions</h3>
+              <div class="btn-row" style="display:grid;gap:12px;">
+                <button class="btn primary full" data-action="approve-order">Approve order</button>
+                <button class="btn danger full" data-action="reject-order">Reject order</button>
+                <button class="btn secondary full" data-action="pending-order">Request more info</button>
+              </div>
+              <div class="field"><label>Internal notes</label><textarea>Patient is an existing repeat customer. Manual script check completed before approval.</textarea></div>
+              <div class="notice">This Version 1 prototype keeps pharmacist approval in the loop for every reorder.</div>
+            </div>
+          </div>
+        </div>
+      `);
+    }
+
+    function render() {
+      let html = '';
+      if (state.mode === 'patient') {
+        if (state.patientScreen === 'login') html = renderPatientLogin();
+        if (state.patientScreen === 'dashboard') html = renderPatientDashboard();
+        if (state.patientScreen === 'upload') html = renderUpload();
+        if (state.patientScreen === 'reorder') html = renderReorder();
+        if (state.patientScreen === 'status') html = renderStatus();
+      } else {
+        if (state.adminScreen === 'login') html = renderAdminLogin();
+        if (state.adminScreen === 'orders') html = renderAdminOrders();
+        if (state.adminScreen === 'review') html = renderAdminReview();
+        if (state.adminScreen === 'detail') html = renderAdminDetail();
+      }
+      app.innerHTML = html;
+      attachHandlers();
+    }
+
+    function setOrderStatus(status) {
+      const order = currentOrder();
+      if (!order) return;
+      order.status = status;
+      if (status === 'Approved') state.orderStatus = 'Approved';
+      render();
+    }
+
+    function attachHandlers() {
+      document.querySelectorAll('[data-action]').forEach(el => {
+        el.addEventListener('click', (e) => {
+          const action = e.currentTarget.dataset.action;
+          if (action === 'go-patient-dashboard') { state.mode = 'patient'; state.patientScreen = 'dashboard'; }
+          if (action === 'go-upload') state.patientScreen = 'upload';
+          if (action === 'go-reorder') state.patientScreen = 'reorder';
+          if (action === 'go-status') state.patientScreen = 'status';
+          if (action === 'go-admin-login') { state.mode = 'admin'; state.adminScreen = 'login'; }
+          if (action === 'go-admin-orders') { state.mode = 'admin'; state.adminScreen = 'orders'; }
+          if (action === 'go-admin-review') { state.mode = 'admin'; state.adminScreen = 'review'; }
+          if (action === 'go-admin-detail') { state.mode = 'admin'; state.adminScreen = 'detail'; }
+          if (action === 'set-pending') state.prescriptionStatus = 'Pending Review';
+          if (action === 'submit-review') { state.prescriptionStatus = 'Pending Review'; state.patientScreen = 'dashboard'; }
+          if (action === 'submit-order') { syncForm(); state.orderStatus = 'Submitted'; state.patientScreen = 'status'; }
+          if (action === 'mark-active') { state.prescriptionStatus = 'Active'; state.adminScreen = 'orders'; }
+          if (action === 'mark-rejected') { state.prescriptionStatus = 'Rejected'; state.adminScreen = 'orders'; }
+          if (action === 'approve-order') setOrderStatus('Approved');
+          if (action === 'reject-order') setOrderStatus('Rejected');
+          if (action === 'pending-order') setOrderStatus('Pending');
+          if (action === 'open-order') {
+            state.selectedOrderId = e.currentTarget.dataset.orderId;
+            state.adminScreen = 'detail';
+          }
+          render();
+        });
+      });
+
+      const quantity = document.getElementById('quantitySelect');
+      const delivery = document.getElementById('deliverySelect');
+      const address = document.getElementById('addressInput');
+      const notes = document.getElementById('notesInput');
+      if (quantity) quantity.addEventListener('change', syncForm);
+      if (delivery) delivery.addEventListener('change', syncForm);
+      if (address) address.addEventListener('input', syncForm);
+      if (notes) notes.addEventListener('input', syncForm);
+    }
+
+    function syncForm() {
+      const quantity = document.getElementById('quantitySelect');
+      const delivery = document.getElementById('deliverySelect');
+      const address = document.getElementById('addressInput');
+      const notes = document.getElementById('notesInput');
+      if (quantity) state.form.quantity = quantity.value;
+      if (delivery) state.form.delivery = delivery.value;
+      if (address) state.form.address = address.value;
+      if (notes) state.form.notes = notes.value;
+    }
+
+    render();
+  </script>
+</body>
+</html>
